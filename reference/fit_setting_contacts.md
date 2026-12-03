@@ -90,6 +90,7 @@ contact_model <- fit_setting_contacts(
   population = polymod_population
 )
 #> Warning: fitted rates numerically 0 occurred
+#> Warning: fitted rates numerically 0 occurred
 
 # you can specify your own population data for school and work demographics
 contact_model_diff_data <- fit_setting_contacts(
@@ -98,6 +99,7 @@ contact_model_diff_data <- fit_setting_contacts(
   school_demographics = conmat_original_school_demographics,
   work_demographics = conmat_original_work_demographics
 )
+#> Warning: fitted rates numerically 0 occurred
 #> Warning: fitted rates numerically 0 occurred
 # Shut down parallel workers
 future::plan("sequential")

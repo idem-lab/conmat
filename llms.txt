@@ -55,12 +55,14 @@ You can install the development version from the IDEM lab
 [R-Universe](https://idem-lab.r-universe.dev/builds) with:
 
 ``` r
+
 install.packages("conmat", repos = "https://idem-lab.r-universe.dev")
 ```
 
 Or alternatively you can use `remotes`
 
 ``` r
+
 # install.packages("remotes")
 remotes::install_github("idem-lab/conmat")
 ```
@@ -71,6 +73,7 @@ First we want to fit the model to the POLYMOD data, which contains
 various survey and population data.
 
 ``` r
+
 library(conmat)
 polymod_contact_data <- get_polymod_contact_data(setting = "work")
 polymod_survey_data <- get_polymod_population()
@@ -90,6 +93,7 @@ The survey data, `polymod_survey_data` contains the lower age limit and
 the population in that age group.
 
 ``` r
+
 polymod_survey_data
 #> # A tibble: 21 × 2 (conmat_population)
 #>  - age: lower.age.limit
@@ -115,6 +119,7 @@ We can create a model of the contact *rate* with the function
 `fit_single_contact_model`
 
 ``` r
+
 set.seed(2022 - 09 - 06)
 contact_model <- fit_single_contact_model(
   contact_data = polymod_contact_data,
@@ -127,6 +132,7 @@ rate, based on a series of prediction terms that describe various
 features of the contact rates.
 
 ``` r
+
 contact_model
 #> 
 #> Family: poisson 
@@ -151,6 +157,7 @@ Australia (this was the initial motivation for the package, so there are
 some helper functions for Australian specific data).
 
 ``` r
+
 fairfield <- abs_age_lga("Fairfield (C)")
 fairfield
 #> # A tibble: 18 × 4 (conmat_population)
@@ -183,6 +190,7 @@ with the fairfield age population data, and some age breaks that we want
 to predict to.
 
 ``` r
+
 set.seed(2022 - 09 - 06)
 synthetic_contact_fairfield <- predict_contacts(
   model = contact_model,
@@ -213,6 +221,7 @@ Let’s visualise the matrix to get a sense of the predictions with
 `autoplot`. First we need to transform the predictions to a matrix:
 
 ``` r
+
 synthetic_contact_fairfield %>%
   predictions_to_matrix() %>%
   autoplot()
@@ -246,6 +255,7 @@ You can extract the age population structure for the LGA, Brisbane, like
 so:
 
 ``` r
+
 abs_age_lga("Brisbane (C)")
 #> # A tibble: 18 × 4 (conmat_population)
 #>  - age: lower.age.limit
@@ -276,6 +286,7 @@ Note that you need to use the exact LGA name - you can look up LGA names
 in the data set `abs_lga_lookup`:
 
 ``` r
+
 abs_lga_lookup
 #> # A tibble: 544 × 3
 #>    state lga_code lga                  
@@ -296,6 +307,7 @@ abs_lga_lookup
 Or get the information for states like so:
 
 ``` r
+
 abs_age_state(state_name = "QLD")
 #> # A tibble: 18 × 4 (conmat_population)
 #>  - age: lower.age.limit

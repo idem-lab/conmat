@@ -65,11 +65,11 @@ get_polymod_contact_data()
 #>    setting age_from age_to contacts participants
 #>    <chr>      <int>  <dbl>    <int>        <int>
 #>  1 all            0      0       31           92
-#>  2 all            0      1       15           92
-#>  3 all            0      2       24           92
-#>  4 all            0      3       21           92
-#>  5 all            0      4       14           92
-#>  6 all            0      5       13           92
+#>  2 all            0      1       11           92
+#>  3 all            0      2       27           92
+#>  4 all            0      3       22           92
+#>  5 all            0      4       16           92
+#>  6 all            0      5       11           92
 #>  7 all            0      6       12           92
 #>  8 all            0      7       11           92
 #>  9 all            0      8        7           92

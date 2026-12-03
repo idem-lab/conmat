@@ -1,6 +1,7 @@
 # Using other data sources
 
 ``` r
+
 library(conmat)
 ```
 
@@ -18,6 +19,7 @@ We could extract some data from Italy using the
 [`socialmixr`](https://epiforecasts.io/socialmixr/) R package
 
 ``` r
+
 library(socialmixr)
 #> 
 #> Attaching package: 'socialmixr'
@@ -26,6 +28,13 @@ library(socialmixr)
 #>     polymod
 
 italy_2005 <- wpp_age("Italy", "2005")
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
 
 head(italy_2005)
 #>   country lower.age.limit year population
@@ -41,6 +50,7 @@ We can then convert this data into a `conmat_population` object and use
 it in `extrapolate_polymod`
 
 ``` r
+
 italy_2005_pop <- as_conmat_population(
   data = italy_2005,
   age = lower.age.limit,
@@ -49,6 +59,7 @@ italy_2005_pop <- as_conmat_population(
 ```
 
 ``` r
+
 age_breaks_0_80_plus <- c(seq(0, 80, by = 5), Inf)
 italy_contact <- extrapolate_polymod(
   population = italy_2005_pop,
@@ -76,6 +87,7 @@ To create a next generation matrix, you can use either a conmat
 population object, or setting prediction matrices, like so:
 
 ``` r
+
 # using a conmat population object
 italy_2005_ngm <- generate_ngm(
   italy_2005_pop,
@@ -129,6 +141,7 @@ We can then take a next generation matrix and apply vaccination data,
 such as the provided `vaccination_effect_example_data` dataset.
 
 ``` r
+
 vaccination_effect_example_data
 #> # A tibble: 17 × 4
 #>    age_band coverage acquisition transmission

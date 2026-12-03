@@ -1,6 +1,7 @@
 # Conmat Population Data
 
 ``` r
+
 library(conmat)
 ```
 
@@ -10,6 +11,7 @@ Effectively this is data that has a column describing age, and a column
 describing population, like this:
 
 ``` r
+
 library(tibble)
 
 dat_age <- tibble(
@@ -33,6 +35,7 @@ We use this kind of data frequently in conmat, and it means that your
 code might sometimes have lots of repetition like this:
 
 ``` r
+
 calculation(
   data,
   age_col = age,
@@ -51,6 +54,7 @@ sometimes leads to forgetting to include them, or including them
 erroneously. The code could instead look like this:
 
 ``` r
+
 calculation(data)
 estimation(data)
 ```
@@ -62,6 +66,7 @@ that knows which columns represent age, and population. This is a
 We can create one with `as_conmat_population`:
 
 ``` r
+
 dat_age_pop <- as_conmat_population(
   data = dat_age,
   age = age,
@@ -96,6 +101,7 @@ main functions:
 These return symbols, which can be used in programming.
 
 ``` r
+
 age(dat_age_pop)
 #> age
 population(dat_age_pop)
@@ -108,6 +114,7 @@ alternatively there are functions that return character information:
 - [`population_label()`](https://idem-lab.github.io/conmat/reference/accessors.md)
 
 ``` r
+
 age_label(dat_age_pop)
 #> [1] "age"
 population_label(dat_age_pop)
@@ -120,6 +127,7 @@ You could use this to extract out the values from the data and then
 summarise it, for example:
 
 ``` r
+
 pop_var <- age_label(dat_age_pop)
 
 dat_age_pop[[pop_var]]
@@ -142,6 +150,7 @@ sd(dat_age_pop[[age_var]])
 You could then wrap this in a function if you like:
 
 ``` r
+
 summary_pop <- function(data) {
   dat_age_pop[[pop_var]]
   mean_pop <- mean(dat_age_pop[[pop_var]])
@@ -176,6 +185,7 @@ write a function that uses functions like `mutate` and `arrange`, from
 `!!`, like so:
 
 ``` r
+
 library(dplyr)
 #> 
 #> Attaching package: 'dplyr'
@@ -203,6 +213,7 @@ my_age_summary(dat_age_pop)
 And for a slightly more complex use case
 
 ``` r
+
 my_age_pop_summary <- function(data) {
   age_col <- age(data)
   pop_col <- population(data)
@@ -230,6 +241,7 @@ know the midpoint of the ages, and a couple of other bits - here’s an
 example of how we write that code now:
 
 ``` r
+
 add_modelling_info <- function(data) {
   age_col <- age(data)
   age_var <- age_label(data)

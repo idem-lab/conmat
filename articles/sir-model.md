@@ -31,15 +31,16 @@ We start with a complicated version of a relatively simple model: an
 age-stratified SIR Model, but with all age groups acting exactly the
 same.
 
-We will use 17 age groups, each in 5 year age bands, and turn these into
-a `conmat_population` object. This is an object that knows which columns
-represent age and population, which is used by other functions within
-`conmat`.
+We will use five age groups, each in 15 year age bands with a final 60+
+group, and turn these into a `conmat_population` object. This is an
+object that knows which columns represent age and population, which is
+used by other functions within `conmat`.
 
 ``` r
+
 homogeneous_population <- data.frame(
-  age = seq(0, 80, by = 10),
-  population = rep(100, times = 9)
+  age = seq(0, 60, by = 15),
+  population = rep(100, times = 5)
 ) |>
   as_conmat_population(
     age = age,
@@ -47,20 +48,16 @@ homogeneous_population <- data.frame(
   )
 
 homogeneous_population
-#> # A tibble: 9 × 2 (conmat_population)
+#> # A tibble: 5 × 2 (conmat_population)
 #>  - age: age
 #>  - population: population
 #>     age population
 #>   <dbl>      <dbl>
 #> 1     0        100
-#> 2    10        100
-#> 3    20        100
-#> 4    30        100
-#> 5    40        100
-#> 6    50        100
-#> 7    60        100
-#> 8    70        100
-#> 9    80        100
+#> 2    15        100
+#> 3    30        100
+#> 4    45        100
+#> 5    60        100
 ```
 
 Then, we extrapolate these into a set of contact matrices, which we can
@@ -68,8 +65,10 @@ construct using `setting_prediction_matrix`. We set these as matrices of
 1 - the contact rate is homogenous and exactly the same.
 
 ``` r
-age_breaks_0_80_plus <- c(seq(0, 80, by = 10), Inf)
-mat_ones <- matrix(1, nrow = 9, ncol = 9)
+
+age_breaks <- c(seq(0, 60, by = 15), Inf)
+n_age_groups <- length(age_breaks) - 1
+mat_ones <- matrix(1, nrow = n_age_groups, ncol = n_age_groups)
 
 # Relative number of contacts between individuals in 2 age categories
 # Think of as P(contact)
@@ -78,7 +77,7 @@ homogeneous_contact <- setting_prediction_matrix(
   work = mat_ones,
   school = mat_ones,
   other = mat_ones,
-  age_breaks = age_breaks_0_80_plus
+  age_breaks = age_breaks
 )
 
 homogeneous_contact
@@ -86,12 +85,12 @@ homogeneous_contact
 #> ── Setting Prediction Matrices ─────────────────────────────────────────────────
 #> A list of matrices containing the model predicted contact rate between ages in
 #> each setting.
-#> There are 9 age breaks, ranging 0-80+ years, with a regular 10 year interval
-#> • home: a 9x9 <matrix>
-#> • work: a 9x9 <matrix>
-#> • school: a 9x9 <matrix>
-#> • other: a 9x9 <matrix>
-#> • all: a 9x9 <matrix>
+#> There are 5 age breaks, ranging 0-60+ years, with a regular 15 year interval
+#> • home: a 5x5 <matrix>
+#> • work: a 5x5 <matrix>
+#> • school: a 5x5 <matrix>
+#> • other: a 5x5 <matrix>
+#> • all: a 5x5 <matrix>
 #> ℹ Access each <matrix> with `x$name`
 #> ℹ e.g., `x$home`
 ```
@@ -99,16 +98,19 @@ homogeneous_contact
 Similarly, we construct a set of transmission matrices, which provide
 the probability of transmission for each age group, using
 `transmission_probability_matrix`. These all have the same transmission
-probability - 0.05 (1 in 20).
+probability. We use 0.09 so that, with five groups and four settings,
+the stratified model has the same transmission parameter
+($`\beta = 1.8`$) as the non-stratified model below.
 
 ``` r
-mat_05 <- matrix(0.05, nrow = 9, ncol = 9)
+
+mat_09 <- matrix(0.09, nrow = n_age_groups, ncol = n_age_groups)
 transmission_matrix <- transmission_probability_matrix(
-  home = mat_05,
-  work = mat_05,
-  school = mat_05,
-  other = mat_05,
-  age_breaks = age_breaks_0_80_plus
+  home = mat_09,
+  work = mat_09,
+  school = mat_09,
+  other = mat_09,
+  age_breaks = age_breaks
 )
 
 transmission_matrix
@@ -117,11 +119,11 @@ transmission_matrix
 #> A list of matrices, each <matrix> containing the relative probability of
 #> individuals in a given age group infecting an individual in another age group,
 #> for that setting.
-#> There are 9 age breaks, ranging 0-80+ years, with a regular 10 year interval
-#> • home: a 9x9 <matrix>
-#> • work: a 9x9 <matrix>
-#> • school: a 9x9 <matrix>
-#> • other: a 9x9 <matrix>
+#> There are 5 age breaks, ranging 0-60+ years, with a regular 15 year interval
+#> • home: a 5x5 <matrix>
+#> • work: a 5x5 <matrix>
+#> • school: a 5x5 <matrix>
+#> • other: a 5x5 <matrix>
 #> ℹ Access each <matrix> with `x$name`
 #> ℹ e.g., `x$home`
 ```
@@ -131,38 +133,41 @@ states, then I, then R. Since we’re using `deSolve` to solve this
 system, we need to make sure this order stays the same throughout!
 
 ``` r
-S0 <- rep(999, times = 9)
-I0 <- rep(1, times = 9)
-R0 <- rep(0, times = 9)
+
+S0 <- rep(999, times = n_age_groups)
+I0 <- rep(1, times = n_age_groups)
+R0 <- rep(0, times = n_age_groups)
 initial_condition <- c(S0, I0, R0)
 names(initial_condition) <- paste(
-  rep(c("S0", "I0", "R0"), each = 9),
-  age_breaks_0_80_plus[1:9],
+  rep(c("S0", "I0", "R0"), each = n_age_groups),
+  age_breaks[1:n_age_groups],
   sep = "_"
 )
 
 initial_condition
-#>  S0_0 S0_10 S0_20 S0_30 S0_40 S0_50 S0_60 S0_70 S0_80  I0_0 I0_10 I0_20 I0_30 
-#>   999   999   999   999   999   999   999   999   999     1     1     1     1 
-#> I0_40 I0_50 I0_60 I0_70 I0_80  R0_0 R0_10 R0_20 R0_30 R0_40 R0_50 R0_60 R0_70 
-#>     1     1     1     1     1     0     0     0     0     0     0     0     0 
-#> R0_80 
-#>     0
+#>  S0_0 S0_15 S0_30 S0_45 S0_60  I0_0 I0_15 I0_30 I0_45 I0_60  R0_0 R0_15 R0_30 
+#>   999   999   999   999   999     1     1     1     1     1     0     0     0 
+#> R0_45 R0_60 
+#>     0     0
 ```
 
 For an SIR model, we need to compute the *force of infection*, which is
-$$\lambda(t) = \beta I(t).$$ The $\beta$ term is the product of the
-probability of infection given contact, and the probability of contact,
-for which we can use the matrices we have just defined:
+``` math
+\lambda(t) = \beta I(t).
+```
+The $`\beta`$ term is the product of the probability of infection given
+contact, and the probability of contact, for which we can use the
+matrices we have just defined:
 
 ``` r
+
 parameters <- list(
   "transmission_matrix" = transmission_matrix,
   "homogeneous_contact" = homogeneous_contact,
   "gamma" = 1,
-  "s_indexes" = 1:9,
-  "i_indexes" = 10:18,
-  "r_indexes" = 19:27
+  "s_indexes" = 1:n_age_groups,
+  "i_indexes" = (n_age_groups + 1):(2 * n_age_groups),
+  "r_indexes" = (2 * n_age_groups + 1):(3 * n_age_groups)
 )
 
 parameters
@@ -172,11 +177,11 @@ parameters
 #> A list of matrices, each <matrix> containing the relative probability of
 #> individuals in a given age group infecting an individual in another age group,
 #> for that setting.
-#> There are 9 age breaks, ranging 0-80+ years, with a regular 10 year interval
-#> • home: a 9x9 <matrix>
-#> • work: a 9x9 <matrix>
-#> • school: a 9x9 <matrix>
-#> • other: a 9x9 <matrix>
+#> There are 5 age breaks, ranging 0-60+ years, with a regular 15 year interval
+#> • home: a 5x5 <matrix>
+#> • work: a 5x5 <matrix>
+#> • school: a 5x5 <matrix>
+#> • other: a 5x5 <matrix>
 #> ℹ Access each <matrix> with `x$name`
 #> ℹ e.g., `x$home`
 #> 
@@ -185,12 +190,12 @@ parameters
 #> ── Setting Prediction Matrices ─────────────────────────────────────────────────
 #> A list of matrices containing the model predicted contact rate between ages in
 #> each setting.
-#> There are 9 age breaks, ranging 0-80+ years, with a regular 10 year interval
-#> • home: a 9x9 <matrix>
-#> • work: a 9x9 <matrix>
-#> • school: a 9x9 <matrix>
-#> • other: a 9x9 <matrix>
-#> • all: a 9x9 <matrix>
+#> There are 5 age breaks, ranging 0-60+ years, with a regular 15 year interval
+#> • home: a 5x5 <matrix>
+#> • work: a 5x5 <matrix>
+#> • school: a 5x5 <matrix>
+#> • other: a 5x5 <matrix>
+#> • all: a 5x5 <matrix>
 #> ℹ Access each <matrix> with `x$name`
 #> ℹ e.g., `x$home`
 #> 
@@ -198,19 +203,20 @@ parameters
 #> [1] 1
 #> 
 #> $s_indexes
-#> [1] 1 2 3 4 5 6 7 8 9
+#> [1] 1 2 3 4 5
 #> 
 #> $i_indexes
-#> [1] 10 11 12 13 14 15 16 17 18
+#> [1]  6  7  8  9 10
 #> 
 #> $r_indexes
-#> [1] 19 20 21 22 23 24 25 26 27
+#> [1] 11 12 13 14 15
 ```
 
 Now we construct a function for the age structured SIR model, to pass to
 deSolve. This calculates the force of infection for each setting.
 
 ``` r
+
 age_structured_sir <- function(time, state, parameters) {
   # Calculate the force of infection for each setting:
   # unstructured SIR beta is age_group_n / pop_n
@@ -278,6 +284,7 @@ age_structured_sir <- function(time, state, parameters) {
 Then we solve the ODE like so:
 
 ``` r
+
 times <- seq(0, 20, by = 0.1)
 homogeneous_soln <- ode(
   y = initial_condition,
@@ -294,8 +301,9 @@ Now, let’s compare this to an SIR model with no stratification - as in,
 no age groups:
 
 ``` r
+
 parameters_sir <- c("beta" = 1.8, "gamma" = 1)
-initial_condition_sir <- c("S" = 8991, "I" = 9, "R" = 0)
+initial_condition_sir <- c("S" = 4995, "I" = 5, "R" = 0)
 
 sir <- function(time, state, parameters) {
   N <- sum(state)
@@ -318,6 +326,7 @@ sir_soln <- as_tibble(as.data.frame(sir_soln))
 ```
 
 ``` r
+
 ungrouped_structure <- sir_soln %>%
   pivot_longer(cols = -time)
 
@@ -354,16 +363,16 @@ combined_solutions
 #> # A tibble: 1,206 × 4
 #>    type            time name     value
 #>    <chr>          <dbl> <fct>    <dbl>
-#>  1 non_structured   0   S     8991    
-#>  2 non_structured   0   I        9    
+#>  1 non_structured   0   S     4995    
+#>  2 non_structured   0   I        5    
 #>  3 non_structured   0   R        0    
-#>  4 non_structured   0.1 S     8989.   
-#>  5 non_structured   0.1 I        9.75 
-#>  6 non_structured   0.1 R        0.937
-#>  7 non_structured   0.2 S     8987.   
-#>  8 non_structured   0.2 I       10.6  
-#>  9 non_structured   0.2 R        1.95 
-#> 10 non_structured   0.3 S     8986.   
+#>  4 non_structured   0.1 S     4994.   
+#>  5 non_structured   0.1 I        5.42 
+#>  6 non_structured   0.1 R        0.520
+#>  7 non_structured   0.2 S     4993.   
+#>  8 non_structured   0.2 I        5.87 
+#>  9 non_structured   0.2 R        1.08 
+#> 10 non_structured   0.3 S     4992.   
 #> # ℹ 1,196 more rows
 ```
 
@@ -371,6 +380,7 @@ Now let’s plot these two models approaches - the age structure and the
 non age structured:
 
 ``` r
+
 gg_combined_solutions <- ggplot(
   combined_solutions,
   aes(x = time, y = value, colour = name, linetype = type)
@@ -387,6 +397,7 @@ Voila! These lines are the same! We can double check this by plotting
 them as facets:
 
 ``` r
+
 gg_combined_solutions + facet_wrap(~type)
 ```
 
@@ -403,6 +414,7 @@ the process with `conmat` matrices. This process is the same as in the
 vignette, “Data Sources”.
 
 ``` r
+
 world_data <- socialmixr::wpp_age() %>%
   mutate(
     new_lower_age = if_else(lower.age.limit >= 75, 75L, lower.age.limit)
@@ -411,6 +423,13 @@ world_data <- socialmixr::wpp_age() %>%
   summarise(
     population = sum(population)
   )
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
 #> `summarise()` has regrouped the output.
 #> ℹ Summaries were computed grouped by new_lower_age, country, and year.
 #> ℹ Output is grouped by new_lower_age and country.
@@ -454,7 +473,8 @@ Now let’s construct a non-homogenous contact matrix, and transmission
 probability matrix from the data we have on Germany.
 
 ``` r
-age_breaks_socialmixr <- c(seq(0, 75, by = 5), Inf)
+
+age_breaks_socialmixr <- c(seq(0, 60, by = 15), Inf)
 
 germany_contacts <- extrapolate_polymod(
   population = germany_2015,
@@ -484,7 +504,16 @@ parameters <- list(
   "r_indexes" = (2 * n_finite_states + 1):(3 * n_finite_states)
 )
 
-S0 <- germany_2015$population
+S0 <- germany_2015 %>%
+  mutate(
+    age_group = cut(lower.age.limit,
+      breaks = age_breaks_socialmixr,
+      right = FALSE
+    )
+  ) %>%
+  group_by(age_group) %>%
+  summarise(population = sum(population), .groups = "drop") %>%
+  pull(population)
 I0 <- rep(1, times = n_finite_states)
 R0 <- rep(0, times = n_finite_states)
 initial_condition <- c(S0, I0, R0)
@@ -498,6 +527,7 @@ names(initial_condition) <- paste(
 Then, similar to above, we solve the ODE
 
 ``` r
+
 times <- seq(0, 100, by = 0.1)
 germany_soln <- ode(
   y = initial_condition,
@@ -510,39 +540,28 @@ germany_soln <- ode(
 germany_soln <- as_tibble(as.data.frame(germany_soln))
 
 head(germany_soln)
-#> # A tibble: 6 × 49
-#>    time     S0_0    S0_5  S0_10  S0_15  S0_20  S0_25  S0_30  S0_35  S0_40  S0_45
-#>   <dbl>    <dbl>   <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>
-#> 1   0   3517800   3.51e6 3.69e6 4.10e6 4.57e6 5.21e6 5.06e6 4.78e6 5.19e6 6.81e6
-#> 2   0.1 3517800.  3.51e6 3.69e6 4.10e6 4.57e6 5.21e6 5.06e6 4.78e6 5.19e6 6.81e6
-#> 3   0.2 3517800.  3.51e6 3.69e6 4.10e6 4.57e6 5.21e6 5.06e6 4.78e6 5.19e6 6.81e6
-#> 4   0.3 3517800.  3.51e6 3.69e6 4.10e6 4.57e6 5.21e6 5.06e6 4.78e6 5.19e6 6.81e6
-#> 5   0.4 3517799.  3.51e6 3.69e6 4.10e6 4.57e6 5.21e6 5.06e6 4.78e6 5.19e6 6.81e6
-#> 6   0.5 3517799.  3.51e6 3.69e6 4.10e6 4.57e6 5.21e6 5.06e6 4.78e6 5.19e6 6.81e6
-#> # ℹ 38 more variables: S0_50 <dbl>, S0_55 <dbl>, S0_60 <dbl>, S0_65 <dbl>,
-#> #   S0_70 <dbl>, S0_75 <dbl>, I0_0 <dbl>, I0_5 <dbl>, I0_10 <dbl>, I0_15 <dbl>,
-#> #   I0_20 <dbl>, I0_25 <dbl>, I0_30 <dbl>, I0_35 <dbl>, I0_40 <dbl>,
-#> #   I0_45 <dbl>, I0_50 <dbl>, I0_55 <dbl>, I0_60 <dbl>, I0_65 <dbl>,
-#> #   I0_70 <dbl>, I0_75 <dbl>, R0_0 <dbl>, R0_5 <dbl>, R0_10 <dbl>, R0_15 <dbl>,
-#> #   R0_20 <dbl>, R0_25 <dbl>, R0_30 <dbl>, R0_35 <dbl>, R0_40 <dbl>,
-#> #   R0_45 <dbl>, R0_50 <dbl>, R0_55 <dbl>, R0_60 <dbl>, R0_65 <dbl>, …
+#> # A tibble: 6 × 16
+#>    time     S0_0  S0_15  S0_30  S0_45  S0_60  I0_0 I0_15 I0_30 I0_45 I0_60  R0_0
+#>   <dbl>    <dbl>  <dbl>  <dbl>  <dbl>  <dbl> <dbl> <dbl> <dbl> <dbl> <dbl> <dbl>
+#> 1   0     1.07e7 1.39e7 1.50e7 1.97e7 2.23e7  1     1     1     1     1    0    
+#> 2   0.1   1.07e7 1.39e7 1.50e7 1.97e7 2.23e7  1.10  1.17  1.19  1.27  1.10 0.105
+#> 3   0.2   1.07e7 1.39e7 1.50e7 1.97e7 2.23e7  1.22  1.36  1.40  1.58  1.23 0.221
+#> 4   0.3   1.07e7 1.39e7 1.50e7 1.97e7 2.23e7  1.36  1.59  1.65  1.94  1.38 0.350
+#> 5   0.4   1.07e7 1.39e7 1.50e7 1.97e7 2.23e7  1.51  1.85  1.94  2.35  1.56 0.493
+#> 6   0.5   1.07e7 1.39e7 1.50e7 1.97e7 2.23e7  1.70  2.16  2.27  2.82  1.77 0.653
+#> # ℹ 4 more variables: R0_15 <dbl>, R0_30 <dbl>, R0_45 <dbl>, R0_60 <dbl>
 tail(germany_soln)
-#> # A tibble: 6 × 49
-#>    time     S0_0    S0_5  S0_10  S0_15  S0_20  S0_25  S0_30  S0_35  S0_40  S0_45
-#>   <dbl>    <dbl>   <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>
-#> 1  99.5 1091740. 481484. 2.30e5 2.88e5 4.92e5 4.98e5 4.50e5 4.66e5 4.78e5 4.58e5
-#> 2  99.6 1091740. 481484. 2.30e5 2.88e5 4.92e5 4.98e5 4.50e5 4.66e5 4.78e5 4.58e5
-#> 3  99.7 1091740. 481484. 2.30e5 2.88e5 4.92e5 4.98e5 4.50e5 4.66e5 4.78e5 4.58e5
-#> 4  99.8 1091740. 481484. 2.30e5 2.88e5 4.92e5 4.98e5 4.50e5 4.66e5 4.78e5 4.58e5
-#> 5  99.9 1091740. 481484. 2.30e5 2.88e5 4.92e5 4.98e5 4.50e5 4.66e5 4.78e5 4.58e5
-#> 6 100   1091740. 481484. 2.30e5 2.88e5 4.92e5 4.98e5 4.50e5 4.66e5 4.78e5 4.58e5
-#> # ℹ 38 more variables: S0_50 <dbl>, S0_55 <dbl>, S0_60 <dbl>, S0_65 <dbl>,
-#> #   S0_70 <dbl>, S0_75 <dbl>, I0_0 <dbl>, I0_5 <dbl>, I0_10 <dbl>, I0_15 <dbl>,
-#> #   I0_20 <dbl>, I0_25 <dbl>, I0_30 <dbl>, I0_35 <dbl>, I0_40 <dbl>,
-#> #   I0_45 <dbl>, I0_50 <dbl>, I0_55 <dbl>, I0_60 <dbl>, I0_65 <dbl>,
-#> #   I0_70 <dbl>, I0_75 <dbl>, R0_0 <dbl>, R0_5 <dbl>, R0_10 <dbl>, R0_15 <dbl>,
-#> #   R0_20 <dbl>, R0_25 <dbl>, R0_30 <dbl>, R0_35 <dbl>, R0_40 <dbl>,
-#> #   R0_45 <dbl>, R0_50 <dbl>, R0_55 <dbl>, R0_60 <dbl>, R0_65 <dbl>, …
+#> # A tibble: 6 × 16
+#>    time     S0_0  S0_15  S0_30  S0_45  S0_60     I0_0    I0_15    I0_30    I0_45
+#>   <dbl>    <dbl>  <dbl>  <dbl>  <dbl>  <dbl>    <dbl>    <dbl>    <dbl>    <dbl>
+#> 1  99.5 1527945. 1.31e6 1.41e6 1.66e6 6.64e6 1.19e-20 9.76e-21 1.19e-20 1.44e-20
+#> 2  99.6 1527945. 1.31e6 1.41e6 1.66e6 6.64e6 1.11e-20 9.11e-21 1.11e-20 1.35e-20
+#> 3  99.7 1527945. 1.31e6 1.41e6 1.66e6 6.64e6 1.04e-20 8.51e-21 1.03e-20 1.26e-20
+#> 4  99.8 1527945. 1.31e6 1.41e6 1.66e6 6.64e6 9.67e-21 7.94e-21 9.65e-21 1.17e-20
+#> 5  99.9 1527945. 1.31e6 1.41e6 1.66e6 6.64e6 9.03e-21 7.42e-21 9.01e-21 1.10e-20
+#> 6 100   1527945. 1.31e6 1.41e6 1.66e6 6.64e6 8.43e-21 6.93e-21 8.41e-21 1.02e-20
+#> # ℹ 6 more variables: I0_60 <dbl>, R0_0 <dbl>, R0_15 <dbl>, R0_30 <dbl>,
+#> #   R0_45 <dbl>, R0_60 <dbl>
 
 germany_soln_long <- germany_soln %>%
   tidy_ode() %>%
@@ -556,22 +575,23 @@ germany_soln_long <- germany_soln %>%
 
 germany_soln_long
 #> # A tibble: 3,003 × 4
-#>     time name        value type          
-#>    <dbl> <chr>       <dbl> <chr>         
-#>  1   0   I           16    age_structured
-#>  2   0   R            0    age_structured
-#>  3   0   S     81707799    age_structured
-#>  4   0.1 I           18.5  age_structured
-#>  5   0.1 R            1.72 age_structured
-#>  6   0.1 S     81707795.   age_structured
-#>  7   0.2 I           21.5  age_structured
-#>  8   0.2 R            3.72 age_structured
-#>  9   0.2 S     81707790.   age_structured
-#> 10   0.3 I           24.9  age_structured
+#>     time name         value type          
+#>    <dbl> <chr>        <dbl> <chr>         
+#>  1   0   I            5     age_structured
+#>  2   0   R            0     age_structured
+#>  3   0   S     81707799     age_structured
+#>  4   0.1 I            5.83  age_structured
+#>  5   0.1 R            0.540 age_structured
+#>  6   0.1 S     81707798.    age_structured
+#>  7   0.2 I            6.79  age_structured
+#>  8   0.2 R            1.17  age_structured
+#>  9   0.2 S     81707796.    age_structured
+#> 10   0.3 I            7.91  age_structured
 #> # ℹ 2,993 more rows
 ```
 
 ``` r
+
 gg_germany_sir <- ggplot(
   germany_soln_long,
   aes(x = time, y = value / sum(initial_condition), colour = name)
@@ -584,26 +604,60 @@ gg_germany_sir
 
 ![](sir-model_files/figure-html/germany-sir-plot-1.png)
 
-Let’s compare to the Prem matrices. Prem only has 16 age classes so we
-do need to re-do our population.
+Let’s compare to the Prem matrices. The source data has 16 five-year age
+classes. To keep this vignette quick, we aggregate it to the same five
+age classes used for the `conmat` matrix. Contacts with people in each
+broader age group are summed, while the contact rates of participants in
+that group are averaged using the German population as weights.
 
 ``` r
-# NOTE - consider ways to present this data nicer
-# str(prem_germany_contact_matrices)
-as_setting_prediction_matrix(
+
+collapse_contact_matrix <- function(contact_matrix, population, age_breaks) {
+  source_ages <- seq(0, 75, by = 5)
+  broad_group <- cut(source_ages,
+    breaks = age_breaks,
+    labels = FALSE,
+    right = FALSE
+  )
+
+  # Rows are contact ages: total the contacts received by each broad group.
+  contacts_by_age_to <- rowsum(contact_matrix, broad_group, reorder = FALSE)
+
+  # Columns are participant ages: take a population-weighted mean.
+  vapply(
+    seq_len(max(broad_group)),
+    function(group) {
+      in_group <- broad_group == group
+      drop(contacts_by_age_to[, in_group, drop = FALSE] %*%
+        population[in_group] / sum(population[in_group]))
+    },
+    numeric(nrow(contacts_by_age_to))
+  )
+}
+
+prem_germany_contact_matrices <- lapply(
   prem_germany_contact_matrices,
-  age_breaks = seq(0, 80, by = 5)
+  collapse_contact_matrix,
+  population = germany_2015$population,
+  age_breaks = age_breaks_socialmixr
 )
+
+prem_germany_contact_matrices <- as_setting_prediction_matrix(
+  prem_germany_contact_matrices,
+  age_breaks = age_breaks_socialmixr
+)
+
+prem_germany_contact_matrices
 #> 
 #> ── Setting Prediction Matrices ─────────────────────────────────────────────────
 #> A list of matrices containing the model predicted contact rate between ages in
 #> each setting.
-#> There are 16 age breaks, ranging 0-80 years, with a regular 5 year interval
-#> • home: a 16x16 <matrix>
-#> • work: a 16x16 <matrix>
-#> • school: a 16x16 <matrix>
-#> • other: a 16x16 <matrix>
-#> • all: a 16x16 <matrix>
+#> There are 5 age breaks, ranging 0-60+ years, with a regular 15 year interval
+#> • home: a 5x5 <matrix>
+#> • work: a 5x5 <matrix>
+#> • school: a 5x5 <matrix>
+#> • other: a 5x5 <matrix>
+#> • all: a 5x5 <matrix>
 #> ℹ Access each <matrix> with `x$name`
 #> ℹ e.g., `x$home`
 ```
@@ -612,6 +666,7 @@ So we go through a similar process, setting up parameters, and solving
 the ODE
 
 ``` r
+
 parameters_prem <- list(
   "transmission_matrix" = transmission_matrix,
   "homogeneous_contact" = prem_germany_contact_matrices,
@@ -632,25 +687,21 @@ prem_soln <- ode(
 prem_soln <- as_tibble(as.data.frame(prem_soln))
 
 tail(prem_soln)
-#> # A tibble: 6 × 49
-#>    time     S0_0    S0_5  S0_10  S0_15  S0_20  S0_25  S0_30  S0_35  S0_40  S0_45
-#>   <dbl>    <dbl>   <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>  <dbl>
-#> 1  99.5 2757450.  2.53e6 1.86e6 1.01e6 1.79e6 2.64e6 2.48e6 1.84e6 1.87e6 3.01e6
-#> 2  99.6 2757450.  2.53e6 1.86e6 1.01e6 1.79e6 2.64e6 2.48e6 1.84e6 1.87e6 3.01e6
-#> 3  99.7 2757450.  2.53e6 1.86e6 1.01e6 1.79e6 2.64e6 2.48e6 1.84e6 1.87e6 3.01e6
-#> 4  99.8 2757450.  2.53e6 1.86e6 1.01e6 1.79e6 2.64e6 2.48e6 1.84e6 1.87e6 3.01e6
-#> 5  99.9 2757450.  2.53e6 1.86e6 1.01e6 1.79e6 2.64e6 2.48e6 1.84e6 1.87e6 3.01e6
-#> 6 100   2757450.  2.53e6 1.86e6 1.01e6 1.79e6 2.64e6 2.48e6 1.84e6 1.87e6 3.01e6
-#> # ℹ 38 more variables: S0_50 <dbl>, S0_55 <dbl>, S0_60 <dbl>, S0_65 <dbl>,
-#> #   S0_70 <dbl>, S0_75 <dbl>, I0_0 <dbl>, I0_5 <dbl>, I0_10 <dbl>, I0_15 <dbl>,
-#> #   I0_20 <dbl>, I0_25 <dbl>, I0_30 <dbl>, I0_35 <dbl>, I0_40 <dbl>,
-#> #   I0_45 <dbl>, I0_50 <dbl>, I0_55 <dbl>, I0_60 <dbl>, I0_65 <dbl>,
-#> #   I0_70 <dbl>, I0_75 <dbl>, R0_0 <dbl>, R0_5 <dbl>, R0_10 <dbl>, R0_15 <dbl>,
-#> #   R0_20 <dbl>, R0_25 <dbl>, R0_30 <dbl>, R0_35 <dbl>, R0_40 <dbl>,
-#> #   R0_45 <dbl>, R0_50 <dbl>, R0_55 <dbl>, R0_60 <dbl>, R0_65 <dbl>, …
+#> # A tibble: 6 × 16
+#>    time     S0_0    S0_15    S0_30  S0_45  S0_60    I0_0   I0_15   I0_30   I0_45
+#>   <dbl>    <dbl>    <dbl>    <dbl>  <dbl>  <dbl>   <dbl>   <dbl>   <dbl>   <dbl>
+#> 1  99.5 7073463. 5157173. 5888990. 1.07e7 1.93e7 2.05e-4 3.00e-4 3.47e-4 4.17e-4
+#> 2  99.6 7073463. 5157173. 5888990. 1.07e7 1.93e7 1.98e-4 2.90e-4 3.35e-4 4.03e-4
+#> 3  99.7 7073463. 5157173. 5888990. 1.07e7 1.93e7 1.92e-4 2.81e-4 3.24e-4 3.89e-4
+#> 4  99.8 7073463. 5157173. 5888990. 1.07e7 1.93e7 1.85e-4 2.71e-4 3.13e-4 3.76e-4
+#> 5  99.9 7073463. 5157173. 5888990. 1.07e7 1.93e7 1.79e-4 2.62e-4 3.03e-4 3.64e-4
+#> 6 100   7073463. 5157173. 5888990. 1.07e7 1.93e7 1.73e-4 2.53e-4 2.92e-4 3.52e-4
+#> # ℹ 6 more variables: I0_60 <dbl>, R0_0 <dbl>, R0_15 <dbl>, R0_30 <dbl>,
+#> #   R0_45 <dbl>, R0_60 <dbl>
 ```
 
 ``` r
+
 germany_aggregated <- tidy_ode(germany_soln)
 #> `summarise()` has regrouped the output.
 #> ℹ Summaries were computed grouped by time and parent_state.
@@ -677,27 +728,28 @@ conmat_prem_soln <- bind_rows(
 
 head(conmat_prem_soln)
 #> # A tibble: 6 × 4
-#>   type    time name        value
-#>   <chr>  <dbl> <fct>       <dbl>
-#> 1 conmat   0   I           16   
-#> 2 conmat   0   R            0   
-#> 3 conmat   0   S     81707799   
-#> 4 conmat   0.1 I           18.5 
-#> 5 conmat   0.1 R            1.72
-#> 6 conmat   0.1 S     81707795.
+#>   type    time name         value
+#>   <chr>  <dbl> <fct>        <dbl>
+#> 1 conmat   0   I            5    
+#> 2 conmat   0   R            0    
+#> 3 conmat   0   S     81707799    
+#> 4 conmat   0.1 I            5.83 
+#> 5 conmat   0.1 R            0.540
+#> 6 conmat   0.1 S     81707798.
 tail(conmat_prem_soln)
 #> # A tibble: 6 × 4
 #>   type   time name    value
 #>   <chr> <dbl> <fct>   <dbl>
-#> 1 prem   99.9 I     2.82e-4
-#> 2 prem   99.9 R     3.15e+7
-#> 3 prem   99.9 S     5.02e+7
-#> 4 prem  100   I     2.73e-4
-#> 5 prem  100   R     3.15e+7
-#> 6 prem  100   S     5.02e+7
+#> 1 prem   99.9 I     1.29e-3
+#> 2 prem   99.9 R     3.36e+7
+#> 3 prem   99.9 S     4.81e+7
+#> 4 prem  100   I     1.25e-3
+#> 5 prem  100   R     3.36e+7
+#> 6 prem  100   S     4.81e+7
 ```
 
 ``` r
+
 ggplot(conmat_prem_soln, aes(x = time, y = value, colour = type)) +
   geom_line() +
   labs(x = "Time", y = "Value", colour = "Model") +
@@ -713,11 +765,11 @@ little deeper, we find out that might not be the case…
 ### Calculating reproductive number - R0
 
 To fairly compare a dynamic disease model that differs *only* by it’s
-contact matrices, it’s important to remember that the $(i,j)$th element
-of one of these matrices is the *relative* number of contacts between
-individuals of age $i$ and age $j$. But, what the number is relative to
-might be different, and this will lead to different basic reproduction
-numbers, which will give misleading model conclusions.
+contact matrices, it’s important to remember that the $`(i,j)`$th
+element of one of these matrices is the *relative* number of contacts
+between individuals of age $`i`$ and age $`j`$. But, what the number is
+relative to might be different, and this will lead to different basic
+reproduction numbers, which will give misleading model conclusions.
 
 At this point, it is important to point out the two definitions of a
 next generation matrix.
@@ -736,12 +788,13 @@ branching process).
 Following the approach of Diekmann, Heesterbrook and Roberts (2009), one
 can think of the NGM generated by `conmat` as only the transmissions
 term of Equation 2.9. So, to ensure both models have the same value of
-$R_{0}$, we can multiply each matrix by a scaling factor to give a
-target $R_{0}$.
+$`R_0`$, we can multiply each matrix by a scaling factor to give a
+target $`R_0`$.
 
-To target $R_{0} = 1.5$ for example,
+To target $`R_0=1.5`$ for example,
 
 ``` r
+
 calculate_R0 <- function(multiplier, transmission_matrices, contact_matrices) {
   total_matrix <- transmission_matrices$home * contact_matrices$home +
     transmission_matrices$work * contact_matrices$work +
@@ -764,9 +817,9 @@ scaling_factor_prem <- scaling_factor(prem_germany_contact_matrices)
 scaling_factor_socialmixr <- scaling_factor(germany_contacts)
 
 scaling_factor_prem$minimum
-#> [1] 0.9999758
+#> [1] 1.024195
 scaling_factor_socialmixr$minimum
-#> [1] 0.5805693
+#> [1] 0.6039029
 ```
 
 We can adjust our contact matrices with these factors, and then our R0s
@@ -774,6 +827,7 @@ will be the same, meaning that the only difference between the two
 models should be differences in the contact matrices.
 
 ``` r
+
 prem_germany_contact_matrices <- lapply(prem_germany_contact_matrices, `*`, scaling_factor_prem$minimum)
 germany_contacts <- lapply(germany_contacts, `*`, scaling_factor_socialmixr$minimum)
 
@@ -817,6 +871,7 @@ conmat_prem_soln <- bind_rows(
 ```
 
 ``` r
+
 library(scales)
 #> 
 #> Attaching package: 'scales'

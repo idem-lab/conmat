@@ -7,6 +7,7 @@ this vignette is to give a quick tour of the data sources available in
 `conmat`.
 
 ``` r
+
 library(conmat)
 ```
 
@@ -16,7 +17,15 @@ We provide functions to clean up world population data from
 `socialmixr`.
 
 ``` r
+
 world_data <- socialmixr::wpp_age()
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
 
 head(world_data)
 #>   country lower.age.limit year population
@@ -32,6 +41,7 @@ We can tidy the data up, filtering down to a specified location and year
 with the `age_population` function:
 
 ``` r
+
 nz_2015 <- age_population(
   data = world_data,
   location_col = country,
@@ -78,6 +88,7 @@ smoother as we refer to these columns frequently.
 #### `abs_age_lga()`
 
 ``` r
+
 fairfield <- abs_age_lga(lga_name = "Fairfield (C)")
 fairfield
 #> # A tibble: 18 × 4 (conmat_population)
@@ -115,6 +126,7 @@ Also note that `abs_age_lga` requires you to know the exact name of the
 LGA, you can see them in the dataset, `abs_lga_lookup`
 
 ``` r
+
 abs_lga_lookup
 #> # A tibble: 544 × 3
 #>    state lga_code lga                  
@@ -136,6 +148,7 @@ And if you’re not sure about a particular name of a place, you can use
 `agrep` and `filter`, to match on similar-ish characters, like so:
 
 ``` r
+
 library(dplyr)
 #> 
 #> Attaching package: 'dplyr'
@@ -160,6 +173,7 @@ This takes in the abbreviated state names, and is also a
 `conmat_population` object.
 
 ``` r
+
 abs_age_state(state_name = "NSW")
 #> # A tibble: 18 × 4 (conmat_population)
 #>  - age: lower.age.limit
@@ -189,6 +203,7 @@ abs_age_state(state_name = "NSW")
 You can see these state names with:
 
 ``` r
+
 unique(abs_lga_lookup$state)
 #> [1] "NSW" "VIC" "QLD" "SA"  "WA"  "TAS" "NT"  "ACT" "OT"
 ```
@@ -204,6 +219,7 @@ the data at their respective helpfiles, by writing, for example,
 #### Education by state data for 2006 -2020
 
 ``` r
+
 abs_education_state
 #> # A tibble: 4,194 × 5
 #>     year state aboriginal_and_torres_strait_islande…¹   age n_full_and_part_time
@@ -225,6 +241,7 @@ abs_education_state
 #### Education by state data for 2020
 
 ``` r
+
 abs_education_state_2020
 #> # A tibble: 808 × 6
 #>     year state   age population population_interpolated  prop
@@ -245,6 +262,7 @@ abs_education_state_2020
 #### Employment by LGA for 2016
 
 ``` r
+
 abs_employ_age_lga
 #> # A tibble: 5,600 × 8
 #>     year state lga                   age_group total_employed total_unemployed
@@ -266,6 +284,7 @@ abs_employ_age_lga
 #### Number of people in each household by LGA for 2016
 
 ``` r
+
 abs_household_lga
 #> # A tibble: 4,968 × 5
 #>     year state lga                   n_persons_usually_resident n_households
@@ -286,6 +305,7 @@ abs_household_lga
 #### LGA age population for 2016 for all states and LGAs
 
 ``` r
+
 abs_pop_age_lga_2016
 #> # A tibble: 9,792 × 5
 #>     year state lga                age_group population
@@ -306,6 +326,7 @@ abs_pop_age_lga_2016
 #### LGA age population for 2020 for all states and LGAs
 
 ``` r
+
 abs_pop_age_lga_2020
 #> # A tibble: 9,774 × 5
 #>     year state lga                age_group population
@@ -326,6 +347,7 @@ abs_pop_age_lga_2020
 #### State age population for 2020
 
 ``` r
+
 abs_state_age
 #> # A tibble: 168 × 3
 #>    state age_group population
@@ -353,6 +375,7 @@ Donald Taylor, Mark Purver, David Chapman, Tom Fowler, Koen B Pouwels, A
 Sarah Walker, Tim EA Peto
 
 ``` r
+
 eyre_transmission_probabilities
 #> # A tibble: 40,804 × 6
 #>    setting   case_age contact_age case_age_5y contact_age_5y probability
@@ -373,6 +396,7 @@ eyre_transmission_probabilities
 We can visualise the data like so:
 
 ``` r
+
 library(ggplot2)
 library(stringr)
 library(dplyr)

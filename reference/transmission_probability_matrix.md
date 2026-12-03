@@ -29,6 +29,7 @@ transmission probability matrix
 ## Examples
 
 ``` r
+
 age_breaks_0_80_plus <- c(seq(0, 80, by = 10), Inf)
 one_05 <- matrix(0.05, nrow = 9, ncol = 9)
 

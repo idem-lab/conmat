@@ -1,6 +1,7 @@
 # Getting Started
 
 ``` r
+
 library(conmat)
 library(socialmixr)
 #> 
@@ -26,7 +27,7 @@ library(mgcv)
 #> The following object is masked from 'package:dplyr':
 #> 
 #>     collapse
-#> This is mgcv 1.9-3. For overview type 'help("mgcv-package")'.
+#> This is mgcv 1.9-4. For overview type '?mgcv'.
 library(patchwork)
 ```
 
@@ -79,6 +80,7 @@ let’s say the city of Perth. We can get that from a helper function,
 `abs_age_lga`.
 
 ``` r
+
 perth <- abs_age_lga("Perth (C)")
 perth
 #> # A tibble: 18 × 4 (conmat_population)
@@ -113,6 +115,7 @@ We can get a contact matrix made for `perth` using the
 `extrapolate_polymod` function:
 
 ``` r
+
 perth_contact <- extrapolate_polymod(
   population = perth
 )
@@ -135,6 +138,7 @@ perth_contact
 We can plot this with `autoplot`
 
 ``` r
+
 autoplot(perth_contact)
 ```
 
@@ -144,6 +148,7 @@ And you can see each contact matrix in a setting by referring to its
 name - for example, the “home” setting contact matrix:
 
 ``` r
+
 perth_contact$home
 #>               [0,5)     [5,10)    [10,15)    [15,20)    [20,25)    [25,30)
 #> [0,5)    0.38840787 0.33071457 0.16547269 0.11644156 0.17644561 0.32124569
@@ -207,7 +212,15 @@ Similarly to above, we can access some world data from another data
 source - we have some helpers to pull data from the world population:
 
 ``` r
+
 world_data <- socialmixr::wpp_age()
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
 
 head(world_data)
 #>   country lower.age.limit year population
@@ -223,6 +236,7 @@ We can tidy the data up, filtering down to a specified location and year
 with the `age_population` function:
 
 ``` r
+
 nz_2015 <- age_population(
   data = world_data,
   location_col = country,
@@ -255,6 +269,7 @@ Then we could create a contact matrix for NZ population data for 2015
 like so:
 
 ``` r
+
 nz_contact <- extrapolate_polymod(
   population = nz_2015
 )
@@ -264,6 +279,7 @@ autoplot(nz_contact)
 ![](getting-started_files/figure-html/unnamed-chunk-8-1.png)
 
 ``` r
+
 nz_contact$home
 #>               [0,5)     [5,10)    [10,15)    [15,20)    [20,25)    [25,30)
 #> [0,5)    0.58470609 0.49102408 0.24763332 0.16746495 0.23885013 0.45356074
@@ -338,6 +354,7 @@ First we want to fit the model to the POLYMOD data, which contains
 various survey and population data.
 
 ``` r
+
 library(conmat)
 polymod_contact_data_home <- get_polymod_contact_data(setting = "home")
 polymod_survey_data <- get_polymod_population()
@@ -357,6 +374,7 @@ The survey data, `polymod_survey_data` contains the lower age limit and
 the population in that age group.
 
 ``` r
+
 polymod_survey_data
 #> # A tibble: 21 × 2 (conmat_population)
 #>  - age: lower.age.limit
@@ -385,6 +403,7 @@ See
 for more details. Below is a brief example of this:
 
 ``` r
+
 polymod_contact_data_belgium_0_10 <- get_polymod_contact_data(
   setting = "work",
   countries = "Belgium",
@@ -412,6 +431,7 @@ Similarly, you can control the population data, retrieving it only for
 certain countries:
 
 ``` r
+
 get_polymod_population(countries = "Belgium")
 #> # A tibble: 21 × 2 (conmat_population)
 #>  - age: lower.age.limit
@@ -458,6 +478,7 @@ We can create a model of the contact *rate* with the function
 of the data, to save on computation time.
 
 ``` r
+
 set.seed(2022 - 10 - 04)
 polymod_contact_data_home_small <- polymod_contact_data_home %>%
   filter(
@@ -479,6 +500,7 @@ rate, based on a series of prediction terms that describe various
 features of the contact rates.
 
 ``` r
+
 contact_model
 #> 
 #> Family: poisson 
@@ -492,7 +514,7 @@ contact_model
 #> Estimated degrees of freedom:
 #> 7.18 1.00 4.61 1.00 5.59 4.21  total = 26.59 
 #> 
-#> fREML score: 1647.149     rank: 55/57
+#> fREML score: 2373.758     rank: 55/57
 ```
 
 We can use this contact model to then predict the contact rate in a new
@@ -503,6 +525,7 @@ Australia (this was the initial motivation for the package, so there are
 some helper functions for Australian specific data).
 
 ``` r
+
 fairfield <- abs_age_lga("Fairfield (C)")
 fairfield
 #> # A tibble: 18 × 4 (conmat_population)
@@ -537,6 +560,7 @@ have them set to 5 year age brackets in most of the examples, but these
 could be 1 year, 2 year, or even sub year.
 
 ``` r
+
 set.seed(2022 - 10 - 04)
 synthetic_contact_fairfield <- predict_contacts(
   model = contact_model,
@@ -567,6 +591,7 @@ Let’s visualise the matrix to get a sense of the predictions with
 `autoplot`. First we need to transform the predictions to a matrix:
 
 ``` r
+
 synthetic_contact_fairfield %>%
   predictions_to_matrix() %>%
   autoplot()
@@ -604,6 +629,7 @@ We can create a model for each of the settings with
 [`fit_setting_contacts()`](https://idem-lab.github.io/conmat/reference/fit_setting_contacts.md).
 
 ``` r
+
 set.seed(2021 - 09 - 24)
 
 polymod_setting_data <- get_polymod_setting_data()
@@ -622,6 +648,7 @@ This contains a list of models, one for each setting. We can look at
 one, and get summary information out:
 
 ``` r
+
 names(setting_models)
 #> [1] "home"   "work"   "school" "other"
 setting_models$home
@@ -637,7 +664,7 @@ setting_models$home
 #> Estimated degrees of freedom:
 #> 6.18 1.00 2.28 1.00 2.46 3.92  total = 19.84 
 #> 
-#> fREML score: 781.0192     rank: 55/57
+#> fREML score: 1195.874     rank: 55/57
 ```
 
 So this gives us our baseline model of a contact model. We have fit this
@@ -651,6 +678,7 @@ data with `predict_setting_contacts`, also providing some age breaks we
 want to predict to
 
 ``` r
+
 set.seed(2021 - 10 - 04)
 synthetic_settings_5y_fairfield <- predict_setting_contacts(
   population = fairfield,
@@ -663,6 +691,7 @@ This then returns a list of synthetic matrices, “home”, “work”,
 “school”, “other”, and “all”, which is the sum of all matrices.
 
 ``` r
+
 str(synthetic_settings_5y_fairfield)
 #> List of 5
 #>  $ home  : 'conmat_age_matrix' num [1:5, 1:5] 1.15e-01 1.04e-01 5.69e-02 3.51e-02 5.04e+36 ...
@@ -680,12 +709,12 @@ str(synthetic_settings_5y_fairfield)
 #>   .. ..$ : chr [1:5] "[0,5)" "[5,10)" "[10,15)" "[15,20)" ...
 #>   .. ..$ : chr [1:5] "[0,5)" "[5,10)" "[10,15)" "[15,20)" ...
 #>   ..- attr(*, "age_breaks")= num [1:6] 0 5 10 15 20 ...
-#>  $ other : 'conmat_age_matrix' num [1:5, 1:5] 1.65e-01 9.74e-02 3.98e-02 2.64e-02 6.44e+28 ...
+#>  $ other : 'conmat_age_matrix' num [1:5, 1:5] 1.65e-01 9.74e-02 3.99e-02 2.62e-02 5.10e+26 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:5] "[0,5)" "[5,10)" "[10,15)" "[15,20)" ...
 #>   .. ..$ : chr [1:5] "[0,5)" "[5,10)" "[10,15)" "[15,20)" ...
 #>   ..- attr(*, "age_breaks")= num [1:6] 0 5 10 15 20 ...
-#>  $ all   : 'conmat_age_matrix' num [1:5, 1:5] 0.9385 0.3433 0.1054 0.0717 Inf ...
+#>  $ all   : 'conmat_age_matrix' num [1:5, 1:5] 0.9385 0.3433 0.1056 0.0714 Inf ...
 #>   ..- attr(*, "age_breaks")= num [1:6] 0 5 10 15 20 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:5] "[0,5)" "[5,10)" "[10,15)" "[15,20)" ...
@@ -694,23 +723,24 @@ str(synthetic_settings_5y_fairfield)
 #>  - attr(*, "class")= chr [1:2] "conmat_setting_prediction_matrix" "list"
 synthetic_settings_5y_fairfield$home
 #>                 [0,5)       [5,10)      [10,15)      [15,20)     [20,Inf)
-#> [0,5)    1.149008e-01 9.853706e-02 5.113396e-02 2.952314e-02 3.922564e+35
-#> [5,10)   1.041965e-01 1.584542e-01 1.131589e-01 4.130499e-02 9.514970e+28
-#> [10,15)  5.692948e-02 1.191415e-01 1.890444e-01 9.903298e-02 8.557472e+22
-#> [15,20)  3.507200e-02 4.640310e-02 1.056696e-01 1.647641e-01 1.678035e+17
-#> [20,Inf) 5.043452e+36 1.156943e+30 9.882699e+23 1.816189e+18 2.966615e+12
+#> [0,5)    1.149008e-01 9.853707e-02 5.113396e-02 2.952314e-02 3.922890e+35
+#> [5,10)   1.041965e-01 1.584542e-01 1.131589e-01 4.130499e-02 9.515644e+28
+#> [10,15)  5.692947e-02 1.191415e-01 1.890444e-01 9.903298e-02 8.558020e+22
+#> [15,20)  3.507200e-02 4.640310e-02 1.056696e-01 1.647641e-01 1.678133e+17
+#> [20,Inf) 5.043871e+36 1.157025e+30 9.883332e+23 1.816295e+18 2.966768e+12
 synthetic_settings_5y_fairfield$all
-#>               [0,5)    [5,10)   [10,15)    [15,20) [20,Inf)
-#> [0,5)    0.93854108 0.3256233 0.0946993 0.06034445      Inf
-#> [5,10)   0.34329679 4.6288730 0.5162089 0.09121509      Inf
-#> [10,15)  0.10543250 0.5414880 6.6527564 0.58128791      Inf
-#> [15,20)  0.07168614 0.1024734 0.6168763 5.30411866      Inf
-#> [20,Inf)        Inf       Inf       Inf        Inf      Inf
+#>               [0,5)    [5,10)    [10,15)    [15,20) [20,Inf)
+#> [0,5)    0.93854342 0.3256489 0.09480942 0.06010773      Inf
+#> [5,10)   0.34332386 4.6288028 0.51613464 0.09136998      Inf
+#> [10,15)  0.10555511 0.5414098 6.65272431 0.58134553      Inf
+#> [15,20)  0.07140494 0.1026474 0.61693775 5.30411787      Inf
+#> [20,Inf)        Inf       Inf        Inf        Inf      Inf
 ```
 
 We can use `autoplot` to plot all at once
 
 ``` r
+
 # this code is erroring for the moment - something to do with rendering a large plot I think.
 autoplot(
   synthetic_settings_5y_fairfield,

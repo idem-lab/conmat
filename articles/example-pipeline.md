@@ -1,6 +1,7 @@
 # Example Pipeline
 
 ``` r
+
 library(conmat)
 ```
 
@@ -19,6 +20,7 @@ We can create a synthetic matrix from all POLYMOD data by using the
 from the ABS data.
 
 ``` r
+
 fairfield <- abs_age_lga("Fairfield (C)")
 fairfield
 #> # A tibble: 18 × 4 (conmat_population)
@@ -54,6 +56,7 @@ We then extrapolate this to home, work, school, other and all settings,
 using the full POLYMOD data. This gives us a setting prediction matrix.
 
 ``` r
+
 age_breaks_0_80_plus <- c(seq(0, 80, by = 5), Inf)
 synthetic_fairfield_5y <- extrapolate_polymod(
   population = fairfield,
@@ -132,9 +135,19 @@ synthetic_fairfield_5y$home
 By full POLYMOD data, we mean these data:
 
 ``` r
+
 polymod_setting <- get_polymod_setting_data()
 
 polymod_population <- get_polymod_population()
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> ℹ The deprecated feature was likely used in the conmat package.
+#>   Please report the issue at <https://github.com/idem-lab/conmat/issues>.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
 
 polymod_setting
 #> 
@@ -199,6 +212,7 @@ for each of the settings, home, work, school, other, and all settings,
 which is summarised when you print the object to the console:
 
 ``` r
+
 synthetic_fairfield_5y
 #> 
 #> ── Setting Prediction Matrices ─────────────────────────────────────────────────
@@ -217,6 +231,7 @@ synthetic_fairfield_5y
 You can see more detail by using `str` if you like:
 
 ``` r
+
 str(synthetic_fairfield_5y)
 #> List of 5
 #>  $ home  : 'conmat_age_matrix' num [1:17, 1:17] 0.511 0.453 0.24 0.173 0.266 ...
@@ -259,6 +274,7 @@ generation matrix” (NGM).
 We can generate an NGM using the population data
 
 ``` r
+
 fairfield_ngm_age_data <- generate_ngm(
   fairfield,
   age_breaks = age_breaks_0_80_plus,
@@ -270,6 +286,7 @@ Or if you’ve already got the fitted settings contact matrices, then you
 can pass that to `generate_ngm` instead:
 
 ``` r
+
 fairfield_ngm <- generate_ngm(
   synthetic_fairfield_5y,
   age_breaks = age_breaks_0_80_plus,
@@ -285,6 +302,7 @@ matrices.
 You can also specify your own transmission matrix, like so:
 
 ``` r
+
 # using our own transmission matrix
 new_transmission_matrix <- get_setting_transmission_matrices(
   age_breaks = age_breaks_0_80_plus,
@@ -319,6 +337,7 @@ refits and extrapolates the data based on the Australian state or LGA
 provided.
 
 ``` r
+
 ngm_fairfield <- generate_ngm_oz(
   lga_name = "Fairfield (C)",
   age_breaks = age_breaks_0_80_plus,
@@ -330,6 +349,7 @@ The output of this is a matrix for each of the settings, where each
 value is the number of newly infected individuals
 
 ``` r
+
 ngm_fairfield$home
 #>                [0,5)      [5,10)     [10,15)     [15,20)     [20,25)
 #> [0,5)    0.046314740 0.038000588 0.018554473 0.012467735 0.018222884
@@ -434,6 +454,7 @@ It takes two key arguments:
 The vaccination effect could look like the following:
 
 ``` r
+
 vaccination_effect_example_data
 #> # A tibble: 17 × 4
 #>    age_band coverage acquisition transmission
@@ -467,6 +488,7 @@ Then you need to specify the columns in the vaccination effect data
 frame related to coverage, acquisition, and transmission.
 
 ``` r
+
 # Apply vaccination effect to next generation matrices
 ngm_nsw_vacc <- apply_vaccination(
   ngm = ngm_fairfield,
@@ -499,6 +521,7 @@ to fit the contact model - this is very useful because it doesn’t
 involve many lines of code to fit:
 
 ``` r
+
 fairfield <- abs_age_lga("Fairfield (C)")
 age_breaks_0_80_plus <- c(seq(0, 80, by = 5), Inf)
 synthetic_fairfield_5y <- extrapolate_polymod(
@@ -527,6 +550,7 @@ Let’s show each step and unpack them.
 First let’s create a model that predicts contact rate for each setting:
 
 ``` r
+
 polymod_setting_data <- get_polymod_setting_data()
 polymod_population <- get_polymod_population()
 
@@ -544,6 +568,7 @@ and the polymod population (`polymod_population`), to create a model for
 each setting. These data look like this, if you are interested.
 
 ``` r
+
 polymod_setting_data
 #> 
 #> ── Setting Data ────────────────────────────────────────────────────────────────
@@ -584,6 +609,7 @@ Now that we’ve got our model, we can predict to our fairfield data, like
 so:
 
 ``` r
+
 fairfield_hh <- get_abs_per_capita_household_size(lga = "Fairfield (C)")
 fairfield_hh
 #> [1] 4.199372
@@ -607,6 +633,7 @@ alternatively, you can use the `estimate_setting_contacts` function to
 do a similar task:
 
 ``` r
+
 contact_model_pred_est <- estimate_setting_contacts(
   contact_data_list = polymod_setting_data,
   survey_population = polymod_population,

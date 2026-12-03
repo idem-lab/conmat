@@ -1,6 +1,7 @@
 # Visualisation gallery
 
 ``` r
+
 library(conmat)
 ```
 
@@ -12,6 +13,7 @@ other visualisations here.
 ## extrapolate polymod
 
 ``` r
+
 perth <- abs_age_lga("Perth (C)")
 
 perth_contact <- extrapolate_polymod(
@@ -26,6 +28,7 @@ autoplot(perth_contact)
 ### For interest’s sake: visualising the empirical contact rate data
 
 ``` r
+
 library(dplyr)
 #> 
 #> Attaching package: 'dplyr'

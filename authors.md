@@ -30,7 +30,7 @@ Source:
 Tierney N, Saraswati C, Babu A, Lydeamore M, Golding N (2026). “conmat:
 generate synthetic contact matrices for a given age-stratified
 population.” *Journal of Open Source Software*, **11**(118), 8326.
-[doi:10.21105/joss.08326](https://doi.org/10.21105/joss.08326),
+[doi:10.21105/joss.08326](https://doi.org/10.21105/joss.08326).
 <https://joss.theoj.org/papers/10.21105/joss.08326>.
 
     @Article{,

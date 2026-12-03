@@ -79,7 +79,6 @@ setting_models <- fit_setting_contacts(
   population = get_polymod_population()
 )
 #> Warning: fitted rates numerically 0 occurred
-#> Warning: fitted rates numerically 0 occurred
 
 # define age breaks for prediction
 age_breaks <- c(seq(0, 80, by = 5), Inf)

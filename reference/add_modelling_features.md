@@ -95,6 +95,12 @@ example_df <- expand_grid(
   age_to = all_ages,
 )
 add_modelling_features(example_df)
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> ℹ The deprecated feature was likely used in the conmat package.
+#>   Please report the issue at <https://github.com/idem-lab/conmat/issues>.
 add_modelling_features(
   example_df,
   school_demographics = conmat_original_school_demographics,

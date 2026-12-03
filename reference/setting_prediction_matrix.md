@@ -29,6 +29,7 @@ setting prediction matrix
 ## Examples
 
 ``` r
+
 age_breaks_0_80_plus <- c(seq(0, 80, by = 10), Inf)
 one_by_nine <- matrix(1, nrow = 9, ncol = 9)
 

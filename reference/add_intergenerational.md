@@ -22,6 +22,7 @@ data.frame with extra column, `intergenerational`
 ## Examples
 
 ``` r
+
 polymod_contact <- get_polymod_contact_data()
 
 polymod_contact %>% add_intergenerational()
@@ -29,8 +30,8 @@ polymod_contact %>% add_intergenerational()
 #>    setting age_from age_to contacts participants intergenerational
 #>    <chr>      <int>  <dbl>    <int>        <int>             <dbl>
 #>  1 all            0      0       31           92                 0
-#>  2 all            0      1       12           92                 1
-#>  3 all            0      2       26           92                 2
+#>  2 all            0      1       14           92                 1
+#>  3 all            0      2       24           92                 2
 #>  4 all            0      3       22           92                 3
 #>  5 all            0      4       15           92                 4
 #>  6 all            0      5       12           92                 5

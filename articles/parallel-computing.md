@@ -1,6 +1,7 @@
 # Parallel Computing
 
 ``` r
+
 library(conmat)
 ```
 
@@ -17,6 +18,7 @@ will be impacted by this are:
 First we set the future plan, saying “multisession”, with 4 workers.
 
 ``` r
+
 library(future)
 plan(multisession, workers = 4)
 ```
@@ -33,6 +35,7 @@ are fitting a model to each setting, which is a task that is
 embarrasingly parallel.
 
 ``` r
+
 perth <- abs_age_lga("Perth (C)")
 perth_contacts <- extrapolate_polymod(
   population = perth
@@ -40,6 +43,7 @@ perth_contacts <- extrapolate_polymod(
 ```
 
 ``` r
+
 settings_estimated_contacts <- estimate_setting_contacts(
   contact_data_list = get_polymod_setting_data(),
   survey_population = get_polymod_population(),
@@ -47,11 +51,21 @@ settings_estimated_contacts <- estimate_setting_contacts(
   age_breaks = c(seq(0, 75, by = 5), Inf),
   per_capita_household_size = NULL
 )
+#> Warning: `wpp_age()` was deprecated in socialmixr 0.6.0.
+#> Pass population data directly via the {.arg survey_pop} argument instead.
+#> ℹ The underlying {.pkg wpp2017} data is also outdated; use {.pkg wpp2024} from
+#>   GitHub for more recent data.
+#> ℹ The deprecated feature was likely used in the conmat package.
+#>   Please report the issue at <https://github.com/idem-lab/conmat/issues>.
+#> This warning is displayed once per session.
+#> Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+#> generated.
 #> Warning in bgam.fit(G, mf, chunk.size, gp, scale, gamma, method = method, :
 #> fitted rates numerically 0 occurred
 ```
 
 ``` r
+
 polymod_setting_data <- get_polymod_setting_data()
 polymod_population <- get_polymod_population()
 
@@ -60,14 +74,13 @@ contact_model <- fit_setting_contacts(
   population = polymod_population
 )
 #> Warning in bgam.fit(G, mf, chunk.size, gp, scale, gamma, method = method, :
-#> algorithm did not converge
-#> Warning in bgam.fit(G, mf, chunk.size, gp, scale, gamma, method = method, :
 #> fitted rates numerically 0 occurred
 #> Warning in bgam.fit(G, mf, chunk.size, gp, scale, gamma, method = method, :
 #> fitted rates numerically 0 occurred
 ```
 
 ``` r
+
 synthetic_settings_5y_perth <- predict_setting_contacts(
   population = perth,
   contact_model = contact_model,
@@ -80,6 +93,7 @@ workers, as per the vignette from `future`, [Best Practices for Package
 Developers](https://future.futureverse.org/articles/future-7-for-package-developers.html#writing-examples):
 
 ``` r
+
 ## Shut down parallel workers
 future::plan("sequential")
 ```
